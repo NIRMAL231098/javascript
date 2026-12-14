@@ -501,12 +501,12 @@
         text += data.text + '\n';
       }
       const found = Lineup.parseLineup(text);
-      if (!found.length) {
-        setStatus('No player names found in the image. Try a clearer or closer screenshot, or type the names below.', true);
-      } else {
-        setStatus(`Found ${found.length} names. Check them below, then click “Add these players”.`);
-      }
       showReview(found.length ? Lineup.toReviewText(found) : text.trim());
+      if (!found.length) {
+        setStatus('No player names found in the image. Try a clearer or closer screenshot, or type the names in the box below as “Name | Team | Role” and click “Update players”.', true);
+      } else {
+        await addFromList(found);
+      }
     } catch (err) {
       setStatus('Could not read the image: ' + err.message, true);
     } finally {
@@ -519,7 +519,6 @@
     $('#review').hidden = false;
     $('#reviewText').value = text;
     updateReviewCount();
-    $('#review').scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
   function updateReviewCount() {
     const list = Lineup.fromReviewText($('#reviewText').value);
@@ -530,8 +529,7 @@
   $('#reviewText').addEventListener('input', updateReviewCount);
   $('#reviewCancel').addEventListener('click', () => ($('#review').hidden = true));
 
-  $('#reviewAdd').addEventListener('click', async () => {
-    const list = Lineup.fromReviewText($('#reviewText').value);
+  async function addFromList(list) {
     if (!list.length) return setStatus('The list is empty.', true);
     const online = $('#ocrFetch').checked && state.apiKey;
     const btn = $('#reviewAdd');
@@ -571,17 +569,22 @@
     } finally {
       btn.disabled = false;
     }
-    $('#review').hidden = true;
+    // clear filters so every new player is visible in the ranking
+    $('#search').value = '';
+    $('#roleFilter').value = '';
+    $('#teamFilter').value = '';
     invalidate();
     setStatus(
-      `Added ${list.length} players` +
+      `Added ${list.length} players to the ranking` +
         (online ? ` (${found} with online stats).` : '.') +
         (online ? '' : ' Click the cells in the table to enter their stats, or add an API key to fetch them.') +
         (noRole ? ` ${noRole} had no role in the image and were set to BAT – change their Role in the table.` : '') +
         ' Set form and credits, then pick your XI.',
       noRole > 0
     );
-  });
+    $('#pool').closest('.card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  $('#reviewAdd').addEventListener('click', () => addFromList(Lineup.fromReviewText($('#reviewText').value)));
 
   $('#imageInput').addEventListener('change', (e) => readImages(e.target.files));
   const drop = $('#drop');
