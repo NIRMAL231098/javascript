@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Fantasy Cricket XI Builder</title>
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=3" />
 </head>
 <body>
   <header>
@@ -48,12 +48,12 @@
         <label class="inline"><input type="checkbox" id="ocrFetch" checked /> Fetch each player's stats online (needs API key)</label>
       </div>
       <div id="review" class="review" hidden>
-        <p><b>Check the names read from your image</b>: fix spelling and fill in team and role (WK, BAT, AR or BOWL). One player per line: <code>Name | Team | Role</code></p>
+        <p><b>Names read from your image</b> – they are already in the ranking below. To fix a name, team or role (WK, BAT, AR or BOWL), edit this list and click “Update players”, or edit the table directly. One player per line: <code>Name | Team | Role</code></p>
         <textarea id="reviewText" rows="14" spellcheck="false"></textarea>
         <div class="row">
           <label class="inline"><input type="checkbox" id="reviewReplace" checked /> Replace the current pool</label>
-          <button id="reviewAdd">Add these players</button>
-          <button id="reviewCancel" class="secondary">Cancel</button>
+          <button id="reviewAdd">Update players</button>
+          <button id="reviewCancel" class="secondary">Close</button>
           <span id="reviewCount" class="hint"></span>
         </div>
       </div>
@@ -161,9 +161,9 @@
     </form>
   </dialog>
 
-  <script src="scoring.js"></script>
-  <script src="sample-players.js"></script>
-  <script src="lineup.js"></script>
-  <script src="app.js"></script>
+  <script src="scoring.js?v=3"></script>
+  <script src="sample-players.js?v=3"></script>
+  <script src="lineup.js?v=3"></script>
+  <script src="app.js?v=3"></script>
 </body>
 </html>
