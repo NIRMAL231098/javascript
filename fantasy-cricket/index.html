@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Fantasy Cricket XI Builder</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header>
+    <h1>Fantasy Cricket XI Builder</h1>
+    <p class="sub">Load the 22 players for a match, search and rank them from their stats, then pick the best 11.</p>
+  </header>
+
+  <main>
+    <!-- Live data -->
+    <section class="card" id="live">
+      <h2>1. Load players</h2>
+      <div class="row">
+        <label>CricketData.org API key
+          <input id="apiKey" type="password" placeholder="optional – free at cricketdata.org" autocomplete="off" />
+        </label>
+        <label>Format for stats
+          <select id="format">
+            <option value="t20">T20</option>
+            <option value="odi">ODI</option>
+            <option value="test">Test</option>
+          </select>
+        </label>
+        <button id="loadMatches">Current matches</button>
+        <select id="matchSelect" hidden></select>
+        <button id="loadSquad" hidden>Load 22 from match</button>
+      </div>
+      <div class="row">
+        <label class="grow">Live player search (online)
+          <input id="onlineSearch" type="search" placeholder="Type a player name… (needs API key)" autocomplete="off" />
+        </label>
+        <label>Add to team
+          <input id="onlineTeam" type="text" placeholder="Team name" />
+        </label>
+      </div>
+      <ul id="onlineResults" class="results"></ul>
+      <div class="row">
+        <button id="loadSample" class="secondary">Load sample match</button>
+        <button id="addManual" class="secondary">+ Add player manually</button>
+        <button id="importBtn" class="secondary">Import JSON / CSV</button>
+        <button id="exportBtn" class="secondary">Export JSON</button>
+        <button id="clearBtn" class="danger">Clear all</button>
+      </div>
+      <p id="status" class="status" role="status"></p>
+    </section>
+
+    <!-- Player pool -->
+    <section class="card">
+      <h2>2. Rank players <span id="poolCount" class="pill"></span></h2>
+      <div class="row">
+        <label class="grow">Search the pool
+          <input id="search" type="search" placeholder="Name, team or role…" autocomplete="off" />
+        </label>
+        <label>Role
+          <select id="roleFilter">
+            <option value="">All</option>
+            <option value="WK">Wicket-keepers</option>
+            <option value="BAT">Batters</option>
+            <option value="AR">All-rounders</option>
+            <option value="BOWL">Bowlers</option>
+          </select>
+        </label>
+        <label>Team
+          <select id="teamFilter"><option value="">All</option></select>
+        </label>
+        <label>Pitch
+          <select id="pitch">
+            <option value="balanced">Balanced</option>
+            <option value="batting">Batting-friendly</option>
+            <option value="bowling">Bowling-friendly</option>
+          </select>
+        </label>
+      </div>
+      <div class="table-wrap">
+        <table id="pool">
+          <thead>
+            <tr>
+              <th data-sort="rank">#</th>
+              <th data-sort="name">Player</th>
+              <th data-sort="team">Team</th>
+              <th data-sort="role">Role</th>
+              <th data-sort="battingAvg" title="Batting average">Avg</th>
+              <th data-sort="strikeRate" title="Strike rate">SR</th>
+              <th data-sort="wicketsPerMatch" title="Wickets per match">Wkt/M</th>
+              <th data-sort="economy" title="Economy">Econ</th>
+              <th data-sort="catchesPerMatch" title="Catches per match">Ct/M</th>
+              <th data-sort="form" title="Recent form 0-10">Form</th>
+              <th data-sort="credits">Cr</th>
+              <th data-sort="points" title="Expected fantasy points">Pts</th>
+              <th data-sort="value" title="Points per credit">Value</th>
+              <th title="Lock = must pick, ✕ = never pick">Pick</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p class="hint">Click any stat to edit it. Click a column header to sort. 🔒 forces a player into the XI, ✕ keeps them out.</p>
+    </section>
+
+    <!-- Rules + result -->
+    <section class="card">
+      <h2>3. Pick the best XI</h2>
+      <div class="row rules">
+        <label>Credit cap <input id="creditCap" type="number" step="0.5" value="100" /></label>
+        <label>Max per team <input id="maxPerTeam" type="number" min="1" max="11" value="7" /></label>
+        <span class="rule-group" id="roleRules"></span>
+        <button id="pickBtn">Pick best XI</button>
+      </div>
+      <div id="result"></div>
+    </section>
+
+    <details class="card">
+      <summary>How players are ranked</summary>
+      <p>Each player gets an <b>expected fantasy points</b> score for this match:</p>
+      <ul>
+        <li><b>Batting</b> = average × strike-rate factor (SR ÷ 120, kept between 0.5 and 1.5)</li>
+        <li><b>Bowling</b> = wickets per match × 25 + economy bonus ((8 − economy) × 4, kept between −12 and +16)</li>
+        <li><b>Fielding</b> = catches per match × 8 (+4 for wicket-keepers)</li>
+        <li><b>Form</b> (0–10, recent matches) scales the total from 0.8× to 1.2×</li>
+        <li><b>Pitch</b>: batting-friendly gives batting +15% and bowling −10%; bowling-friendly does the reverse</li>
+      </ul>
+      <p>The best XI is the highest total score that fits the credit cap, the role limits and the per-team limit. The search checks every valid combination, so the result is the true optimum under these scores. The top scorer is Captain (2×) and the second is Vice-captain (1.5×).</p>
+    </details>
+  </main>
+
+  <dialog id="importDialog">
+    <form method="dialog">
+      <h3>Import players</h3>
+      <p class="hint">Paste a JSON array (as exported) or CSV with a header row:<br />
+        <code>name,team,role,battingAvg,strikeRate,wicketsPerMatch,economy,catchesPerMatch,form,credits</code></p>
+      <textarea id="importText" rows="12"></textarea>
+      <label class="inline"><input type="checkbox" id="importReplace" checked /> Replace the current pool</label>
+      <menu>
+        <button value="cancel" class="secondary">Cancel</button>
+        <button id="importConfirm" value="ok">Import</button>
+      </menu>
+    </form>
+  </dialog>
+
+  <script src="scoring.js"></script>
+  <script src="sample-players.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
