@@ -460,6 +460,150 @@
     }
   });
 
+  // ---------- upload image -> read names (OCR) -> review -> add ----------
+  const TESS = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/';
+  const TESS_OPTS = {
+    workerPath: TESS + 'worker.min.js',
+    corePath: 'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1',
+    langPath: 'https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng@1.0.0/4.0.0_best_int',
+  };
+  let tessLoading;
+  function loadTesseract() {
+    if (window.Tesseract) return Promise.resolve();
+    return (tessLoading ||= new Promise((ok, fail) => {
+      const s = Object.assign(document.createElement('script'), { src: TESS + 'tesseract.min.js', onload: ok });
+      s.onerror = () => {
+        tessLoading = null;
+        fail(new Error('Could not load the text reader. Check your internet connection.'));
+      };
+      document.head.appendChild(s);
+    }));
+  }
+
+  async function readImages(files) {
+    files = [...files].filter((f) => f.type.startsWith('image/'));
+    if (!files.length) return setStatus('Please choose an image file (PNG, JPG…).', true);
+    let worker;
+    try {
+      setStatus('Loading the text reader (first time takes a few seconds)…');
+      await loadTesseract();
+      let fileNo = 0;
+      worker = await Tesseract.createWorker('eng', 1, {
+        ...TESS_OPTS,
+        logger: (m) => {
+          if (m.status === 'recognizing text') setStatus(`Reading image ${fileNo}/${files.length}… ${Math.round(m.progress * 100)}%`);
+        },
+      });
+      let text = '';
+      for (const f of files) {
+        fileNo++;
+        const { data } = await worker.recognize(f);
+        text += data.text + '\n';
+      }
+      const found = Lineup.parseLineup(text);
+      if (!found.length) {
+        setStatus('No player names found in the image. Try a clearer or closer screenshot, or type the names below.', true);
+      } else {
+        setStatus(`Found ${found.length} names. Check them below, then click “Add these players”.`);
+      }
+      showReview(found.length ? Lineup.toReviewText(found) : text.trim());
+    } catch (err) {
+      setStatus('Could not read the image: ' + err.message, true);
+    } finally {
+      if (worker) worker.terminate();
+      $('#imageInput').value = '';
+    }
+  }
+
+  function showReview(text) {
+    $('#review').hidden = false;
+    $('#reviewText').value = text;
+    updateReviewCount();
+    $('#review').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+  function updateReviewCount() {
+    const list = Lineup.fromReviewText($('#reviewText').value);
+    const teams = {};
+    list.forEach((p) => (teams[p.team] = (teams[p.team] || 0) + 1));
+    $('#reviewCount').textContent = `${list.length} players (${Object.entries(teams).map(([t, n]) => `${t}: ${n}`).join(', ')})`;
+  }
+  $('#reviewText').addEventListener('input', updateReviewCount);
+  $('#reviewCancel').addEventListener('click', () => ($('#review').hidden = true));
+
+  $('#reviewAdd').addEventListener('click', async () => {
+    const list = Lineup.fromReviewText($('#reviewText').value);
+    if (!list.length) return setStatus('The list is empty.', true);
+    const online = $('#ocrFetch').checked && state.apiKey;
+    const btn = $('#reviewAdd');
+    btn.disabled = true;
+    if ($('#reviewReplace').checked) {
+      state.players = [];
+      state.locked = [];
+      state.excluded = [];
+    }
+    let found = 0, noRole = 0;
+    try {
+      for (let i = 0; i < list.length; i++) {
+        const { name, team, role } = list[i];
+        let p = null;
+        if (online) {
+          setStatus(`Fetching stats ${i + 1}/${list.length}: ${name}`);
+          try {
+            const hits = await api('players', { search: name, offset: 0 });
+            if (hits && hits.length) {
+              const info = await api('players_info', { id: hits[0].id });
+              p = statsToPlayer(info, team);
+              p.name = name; // keep the name as on the team sheet
+              found++;
+            }
+          } catch {
+            /* fall back to a blank player */
+          }
+        }
+        if (!p) {
+          p = blankPlayer({ name, team });
+          if (!role) noRole++;
+        }
+        if (role) p.role = normaliseRole(role === 'BOWL' ? 'bowl' : role === 'AR' ? 'all' : role);
+        if (state.players.some((x) => x.id === p.id)) p.id = uid();
+        state.players.push(p);
+      }
+    } finally {
+      btn.disabled = false;
+    }
+    $('#review').hidden = true;
+    invalidate();
+    setStatus(
+      `Added ${list.length} players` +
+        (online ? ` (${found} with online stats).` : '.') +
+        (online ? '' : ' Click the cells in the table to enter their stats, or add an API key to fetch them.') +
+        (noRole ? ` ${noRole} had no role in the image and were set to BAT – change their Role in the table.` : '') +
+        ' Set form and credits, then pick your XI.',
+      noRole > 0
+    );
+  });
+
+  $('#imageInput').addEventListener('change', (e) => readImages(e.target.files));
+  const drop = $('#drop');
+  ['dragenter', 'dragover'].forEach((ev) =>
+    drop.addEventListener(ev, (e) => {
+      e.preventDefault();
+      drop.classList.add('over');
+    })
+  );
+  ['dragleave', 'drop'].forEach((ev) => drop.addEventListener(ev, () => drop.classList.remove('over')));
+  drop.addEventListener('drop', (e) => {
+    e.preventDefault();
+    readImages(e.dataTransfer.files);
+  });
+  document.addEventListener('paste', (e) => {
+    const imgs = [...(e.clipboardData?.files || [])].filter((f) => f.type.startsWith('image/'));
+    if (imgs.length) {
+      e.preventDefault();
+      readImages(imgs);
+    }
+  });
+
   // ---------- boot ----------
   if (!state.players.length && !load()) state.players = structuredClone(SAMPLE_PLAYERS);
   renderRules();
