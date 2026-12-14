@@ -105,3 +105,11 @@ select.role-select { padding: 2px 4px; font-size: 12px; }
 .error { color: var(--danger); }
 dialog { border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); width: min(680px, 92vw); }
 dialog menu { display: flex; justify-content: flex-end; gap: 8px; padding: 0; }
+
+.drop { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; border: 2px dashed var(--line); border-radius: 10px; padding: 12px; margin-bottom: 10px; }
+.drop.over { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.drop .hint { margin: 0; flex: 1 1 240px; }
+.upload-btn { flex-direction: row; cursor: pointer; font-size: 15px; font-weight: 600; color: var(--accent-ink); background: var(--accent); border-radius: 8px; padding: 9px 16px; }
+.upload-btn:focus-within { outline: 2px solid var(--ink); outline-offset: 2px; }
+.review { border: 1px solid var(--accent); border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; }
+.review p { margin: 0 0 8px; }

@@ -40,6 +40,23 @@
         </label>
       </div>
       <ul id="onlineResults" class="results"></ul>
+      <div id="drop" class="drop">
+        <label class="upload-btn">📷 Upload team image
+          <input id="imageInput" type="file" accept="image/*" multiple hidden />
+        </label>
+        <span class="hint">Screenshot or photo of the playing XIs / team list. You can also drag it here or paste it (Ctrl+V). The text is read in your browser.</span>
+        <label class="inline"><input type="checkbox" id="ocrFetch" checked /> Fetch each player's stats online (needs API key)</label>
+      </div>
+      <div id="review" class="review" hidden>
+        <p><b>Check the names read from your image</b>: fix spelling and fill in team and role (WK, BAT, AR or BOWL). One player per line: <code>Name | Team | Role</code></p>
+        <textarea id="reviewText" rows="14" spellcheck="false"></textarea>
+        <div class="row">
+          <label class="inline"><input type="checkbox" id="reviewReplace" checked /> Replace the current pool</label>
+          <button id="reviewAdd">Add these players</button>
+          <button id="reviewCancel" class="secondary">Cancel</button>
+          <span id="reviewCount" class="hint"></span>
+        </div>
+      </div>
       <div class="row">
         <button id="loadSample" class="secondary">Load sample match</button>
         <button id="addManual" class="secondary">+ Add player manually</button>
@@ -146,6 +163,7 @@
 
   <script src="scoring.js"></script>
   <script src="sample-players.js"></script>
+  <script src="lineup.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
